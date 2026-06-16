@@ -1,0 +1,997 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BikeTerra Jersey Previewer</title>
+  <style>
+    :root {
+      --bg: #101417;
+      --panel: #f4f0e8;
+      --panel-2: #e5f1ee;
+      --ink: #172026;
+      --muted: #657077;
+      --line: rgba(23, 32, 38, 0.16);
+      --accent: #d94b2b;
+      --accent-2: #2f766f;
+      --dark-card: rgba(255, 255, 255, 0.08);
+      --dark-line: rgba(255, 255, 255, 0.18);
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        linear-gradient(135deg, rgba(217, 75, 43, 0.18), transparent 38%),
+        radial-gradient(circle at 85% 12%, rgba(47, 118, 111, 0.36), transparent 30%),
+        var(--bg);
+      color: #f7f4ed;
+      overflow: hidden;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    aside {
+      height: 100vh;
+      overflow: auto;
+      padding: 18px;
+      background: var(--panel);
+      color: var(--ink);
+      border-right: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    main {
+      position: relative;
+      min-width: 0;
+      height: 100vh;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 22px;
+      line-height: 1.15;
+      letter-spacing: 0;
+    }
+
+    .sub {
+      margin: 0 0 18px;
+      color: var(--muted);
+      line-height: 1.42;
+      font-size: 13px;
+    }
+
+    .section {
+      padding: 14px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .section:first-of-type {
+      border-top: 0;
+      padding-top: 0;
+    }
+
+    .section h2 {
+      margin: 0 0 10px;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #38454c;
+    }
+
+    .drop {
+      display: grid;
+      min-height: 86px;
+      place-items: center;
+      padding: 12px;
+      border: 1px dashed rgba(23, 32, 38, 0.35);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.48);
+      cursor: pointer;
+      text-align: center;
+      transition: border-color 160ms ease, background 160ms ease;
+    }
+
+    .drop:hover,
+    .drop.is-hot {
+      border-color: var(--accent-2);
+      background: var(--panel-2);
+    }
+
+    .drop strong {
+      display: block;
+      font-size: 14px;
+    }
+
+    .drop span {
+      display: block;
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+
+    input[type="file"] {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    label.control {
+      display: grid;
+      gap: 6px;
+      margin: 10px 0;
+      font-size: 13px;
+      color: #2a353b;
+    }
+
+    select,
+    input[type="number"],
+    input[type="range"] {
+      width: 100%;
+      min-height: 34px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #fffaf2;
+      color: var(--ink);
+      padding: 6px 8px;
+      font: inherit;
+    }
+
+    input[type="range"] {
+      padding: 0;
+      accent-color: var(--accent);
+    }
+
+    .grid2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 10px 0;
+      color: #2a353b;
+      font-size: 13px;
+    }
+
+    .check input {
+      inline-size: 18px;
+      block-size: 18px;
+      accent-color: var(--accent-2);
+    }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 36px;
+      width: 100%;
+      border: 0;
+      border-radius: 7px;
+      background: var(--accent);
+      color: #fff;
+      padding: 8px 10px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      background: #27333a;
+    }
+
+    .status {
+      display: grid;
+      gap: 8px;
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 8px;
+      background: rgba(23, 32, 38, 0.08);
+      color: #2b363c;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .status b {
+      color: #11181c;
+    }
+
+    .topbar {
+      position: absolute;
+      inset: 14px 14px auto auto;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      padding: 8px;
+      border: 1px solid var(--dark-line);
+      border-radius: 8px;
+      background: rgba(16, 20, 23, 0.72);
+      backdrop-filter: blur(12px);
+      color: #fff;
+      font-size: 12px;
+    }
+
+    .topbar button {
+      width: auto;
+      min-height: 30px;
+      border-radius: 6px;
+      background: var(--dark-card);
+      padding: 6px 9px;
+      font-weight: 650;
+    }
+
+    .empty {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 22px;
+      pointer-events: none;
+      color: rgba(255, 255, 255, 0.78);
+      text-align: center;
+    }
+
+    .empty div {
+      max-width: 420px;
+      line-height: 1.45;
+    }
+
+    .uv-panel {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      width: min(420px, calc(100% - 28px));
+      border: 1px solid var(--dark-line);
+      border-radius: 8px;
+      background: rgba(16, 20, 23, 0.84);
+      backdrop-filter: blur(12px);
+      color: #fff;
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.28);
+      overflow: hidden;
+      display: none;
+    }
+
+    .uv-panel.is-visible {
+      display: block;
+    }
+
+    .uv-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px;
+      border-bottom: 1px solid var(--dark-line);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .uv-actions {
+      display: flex;
+      gap: 6px;
+      flex: 0 0 auto;
+    }
+
+    .uv-actions button {
+      width: auto;
+      min-height: 28px;
+      border-radius: 6px;
+      background: var(--dark-card);
+      padding: 5px 8px;
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    #uvCanvas {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1;
+      height: auto;
+      background: #0f1316;
+    }
+
+    .swatch {
+      inline-size: 11px;
+      block-size: 11px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 16px 0 0 var(--accent-2), 32px 0 0 #f3c247;
+      margin-right: 34px;
+      flex: 0 0 auto;
+    }
+
+    @media (max-width: 780px) {
+      body {
+        overflow: auto;
+      }
+
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      aside {
+        height: auto;
+        max-height: none;
+        border-right: 0;
+      }
+
+      main {
+        height: 62vh;
+        min-height: 420px;
+      }
+
+      .topbar {
+        inset: 10px 10px auto 10px;
+        justify-content: flex-end;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside>
+      <h1>BikeTerra Jersey Previewer</h1>
+      <p class="sub">Local Three.js test bench for a rider GLB and a 1024x1024 jersey PNG.</p>
+
+      <div class="section">
+        <h2>Files</h2>
+        <label class="drop" id="modelDrop">
+          <input id="modelInput" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" />
+          <span class="swatch" aria-hidden="true"></span>
+          <strong>Load rider .glb</strong>
+          <span id="modelName">Drop a file here or click</span>
+        </label>
+        <div style="height: 10px"></div>
+        <label class="drop" id="textureDrop">
+          <input id="textureInput" type="file" accept="image/png,image/jpeg,image/webp" />
+          <span class="swatch" aria-hidden="true"></span>
+          <strong>Load jersey texture</strong>
+          <span id="textureName">PNG/JPG/WebP, ideal 1024x1024</span>
+        </label>
+        <div style="height: 10px"></div>
+        <button class="secondary" id="liveTextureButton">Choose live texture</button>
+      </div>
+
+      <div class="section">
+        <h2>Material</h2>
+        <label class="control">
+          Target mesh or material
+          <select id="targetSelect">
+            <option>Load a .glb first</option>
+          </select>
+        </label>
+        <label class="check">
+          <input id="autoTarget" type="checkbox" checked />
+          Auto-detect rider/jersey
+        </label>
+        <div class="grid2">
+          <label class="control">
+            Normal intensity
+            <input id="normalScale" type="range" min="0" max="2" step="0.01" value="1" />
+          </label>
+          <label class="control">
+            Roughness
+            <input id="roughness" type="range" min="0" max="1" step="0.01" value="0.82" />
+          </label>
+        </div>
+        <label class="check">
+          <input id="doubleSide" type="checkbox" />
+          Render double-sided
+        </label>
+        <button id="applyButton">Apply texture</button>
+      </div>
+
+      <div class="section">
+        <h2>Texture Fit</h2>
+        <div class="grid2">
+          <label class="control">
+            Offset U
+            <input id="offsetU" type="number" step="0.001" value="0" />
+          </label>
+          <label class="control">
+            Offset V
+            <input id="offsetV" type="number" step="0.001" value="0" />
+          </label>
+          <label class="control">
+            Repeat U
+            <input id="repeatU" type="number" step="0.001" value="1" />
+          </label>
+          <label class="control">
+            Repeat V
+            <input id="repeatV" type="number" step="0.001" value="1" />
+          </label>
+        </div>
+        <label class="check">
+          <input id="flipY" type="checkbox" />
+          Flip PNG vertically
+        </label>
+        <button class="secondary" id="resetFitButton">Reset fit</button>
+      </div>
+
+      <div class="section">
+        <h2>View</h2>
+        <div class="grid2">
+          <button class="secondary" id="frontButton">Front</button>
+          <button class="secondary" id="backButton">Back</button>
+          <button class="secondary" id="leftButton">Left</button>
+          <button class="secondary" id="rightButton">Right</button>
+        </div>
+        <label class="check">
+          <input id="autoRotate" type="checkbox" checked />
+          Auto rotate
+        </label>
+      </div>
+
+      <div class="status" id="status">
+        <div><b>Status:</b> Waiting for rider GLB and jersey texture.</div>
+        <div><b>BikeTerra mode:</b> The 1024x1024 canvas/PNG is applied to the selected rider material.</div>
+      </div>
+    </aside>
+
+    <main>
+      <div class="topbar">
+        <button id="frameButton">Frame</button>
+        <button id="wireButton">Wire</button>
+        <button id="uvButton">UV</button>
+        <button id="shotButton">PNG</button>
+      </div>
+      <div class="empty" id="emptyState">
+        <div>Load a rider model and a jersey texture. Then switch the target material and fine-tune UV offsets if needed.</div>
+      </div>
+      <div class="uv-panel" id="uvPanel">
+        <div class="uv-head">
+          <span id="uvInfo">UV overlay</span>
+          <div class="uv-actions">
+            <button id="uvDownloadButton">Save</button>
+            <button id="uvCloseButton">Close</button>
+          </div>
+        </div>
+        <canvas id="uvCanvas" width="1024" height="1024"></canvas>
+      </div>
+      <canvas id="viewer"></canvas>
+    </main>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.165.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.165.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+    import * as THREE from "three";
+    import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    const canvas = document.querySelector("#viewer");
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x101417);
+
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.01, 1000);
+    camera.position.set(0, 1.25, 4.2);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 1.1;
+    controls.target.set(0, 1, 0);
+
+    const hemi = new THREE.HemisphereLight(0xfaf4e8, 0x25333a, 1.3);
+    scene.add(hemi);
+
+    const key = new THREE.DirectionalLight(0xffffff, 2.8);
+    key.position.set(3, 4, 5);
+    scene.add(key);
+
+    const rim = new THREE.DirectionalLight(0x9fd8d2, 1.4);
+    rim.position.set(-4, 3, -4);
+    scene.add(rim);
+
+    const floor = new THREE.Mesh(
+      new THREE.CircleGeometry(2.8, 96),
+      new THREE.MeshStandardMaterial({ color: 0x263239, roughness: 0.92, metalness: 0 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -0.015;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const loader = new GLTFLoader();
+    const state = {
+      modelRoot: null,
+      modelUrl: null,
+      textureUrl: null,
+      texture: null,
+      textureHandle: null,
+      textureLastModified: 0,
+      textureWatchId: null,
+      targetEntries: [],
+      selectedIndex: 0,
+      wire: false
+    };
+
+    const els = {
+      modelInput: document.querySelector("#modelInput"),
+      textureInput: document.querySelector("#textureInput"),
+      modelDrop: document.querySelector("#modelDrop"),
+      textureDrop: document.querySelector("#textureDrop"),
+      modelName: document.querySelector("#modelName"),
+      textureName: document.querySelector("#textureName"),
+      targetSelect: document.querySelector("#targetSelect"),
+      autoTarget: document.querySelector("#autoTarget"),
+      normalScale: document.querySelector("#normalScale"),
+      roughness: document.querySelector("#roughness"),
+      doubleSide: document.querySelector("#doubleSide"),
+      offsetU: document.querySelector("#offsetU"),
+      offsetV: document.querySelector("#offsetV"),
+      repeatU: document.querySelector("#repeatU"),
+      repeatV: document.querySelector("#repeatV"),
+      flipY: document.querySelector("#flipY"),
+      autoRotate: document.querySelector("#autoRotate"),
+      emptyState: document.querySelector("#emptyState"),
+      uvPanel: document.querySelector("#uvPanel"),
+      uvCanvas: document.querySelector("#uvCanvas"),
+      uvInfo: document.querySelector("#uvInfo"),
+      status: document.querySelector("#status")
+    };
+
+    function setStatus(lines) {
+      els.status.innerHTML = lines.map(([k, v]) => `<div><b>${k}:</b> ${v}</div>`).join("");
+    }
+
+    function startTextureWatch() {
+      if (!state.textureHandle) return;
+      if (state.textureWatchId) clearInterval(state.textureWatchId);
+      state.textureWatchId = setInterval(async () => {
+        try {
+          const file = await state.textureHandle.getFile();
+          if (file.lastModified === state.textureLastModified) return;
+          await loadTexture(file, { liveReload: true, keepWatch: true });
+        } catch (err) {
+          clearInterval(state.textureWatchId);
+          state.textureWatchId = null;
+          setStatus([
+            ["Live reload", "Stopped"],
+            ["Reason", err.message || "File access ended"],
+            ["Fix", "Choose the live texture again"]
+          ]);
+        }
+      }, 900);
+    }
+
+    function disposeObject(root) {
+      root.traverse((obj) => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
+          materials.forEach((mat) => mat.dispose());
+        }
+      });
+    }
+
+    function scoreTarget(entry) {
+      const value = `${entry.mesh.name} ${entry.material.name}`.toLowerCase();
+      let score = 0;
+      if (value.includes("rider")) score += 9;
+      if (value.includes("jersey")) score += 8;
+      if (value.includes("shirt")) score += 7;
+      if (value.includes("torso")) score += 5;
+      if (value.includes("body")) score += 3;
+      if (value.includes("cloth")) score += 2;
+      return score;
+    }
+
+    function collectTargets(root) {
+      const entries = [];
+      root.traverse((obj) => {
+        if (!obj.isMesh || !obj.material) return;
+        const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
+        materials.forEach((material, materialIndex) => {
+          entries.push({ mesh: obj, material, materialIndex });
+        });
+      });
+      entries.sort((a, b) => scoreTarget(b) - scoreTarget(a));
+      state.targetEntries = entries;
+      els.targetSelect.innerHTML = "";
+      entries.forEach((entry, index) => {
+        const option = document.createElement("option");
+        option.value = String(index);
+        option.textContent = `${entry.mesh.name || "Mesh"} / ${entry.material.name || "Material"}${scoreTarget(entry) ? " *" : ""}`;
+        els.targetSelect.appendChild(option);
+      });
+      state.selectedIndex = 0;
+      els.targetSelect.value = "0";
+    }
+
+    function frameModel() {
+      if (!state.modelRoot) return;
+      const box = new THREE.Box3().setFromObject(state.modelRoot);
+      const size = box.getSize(new THREE.Vector3());
+      const center = box.getCenter(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z) || 1;
+      const distance = maxDim / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * 1.45;
+      controls.target.copy(center);
+      camera.near = Math.max(distance / 100, 0.01);
+      camera.far = distance * 100;
+      camera.position.copy(center).add(new THREE.Vector3(0, maxDim * 0.18, distance));
+      camera.updateProjectionMatrix();
+      controls.update();
+      floor.position.y = box.min.y - 0.01;
+      floor.scale.setScalar(Math.max(0.65, maxDim * 0.42));
+    }
+
+    function applyTexture() {
+      if (!state.texture || !state.targetEntries.length) return;
+      const index = Number(els.autoTarget.checked ? 0 : els.targetSelect.value);
+      const entry = state.targetEntries[index] || state.targetEntries[0];
+      state.selectedIndex = index;
+
+      state.texture.flipY = els.flipY.checked;
+      state.texture.offset.set(Number(els.offsetU.value), Number(els.offsetV.value));
+      state.texture.repeat.set(Number(els.repeatU.value), Number(els.repeatV.value));
+      state.texture.wrapS = THREE.ClampToEdgeWrapping;
+      state.texture.wrapT = THREE.ClampToEdgeWrapping;
+      state.texture.colorSpace = THREE.SRGBColorSpace;
+      state.texture.needsUpdate = true;
+
+      const mat = entry.material;
+      mat.map = state.texture;
+      mat.color.set(0xffffff);
+      mat.roughness = Number(els.roughness.value);
+      mat.metalness = 0;
+      mat.side = els.doubleSide.checked ? THREE.DoubleSide : THREE.FrontSide;
+      if (mat.normalScale) mat.normalScale.setScalar(Number(els.normalScale.value));
+      mat.wireframe = state.wire;
+      mat.needsUpdate = true;
+
+      setStatus([
+        ["Status", "Texture applied"],
+        ["Target", `${entry.mesh.name || "Mesh"} / ${entry.material.name || "Material"}`],
+        ["Texture", `${state.texture.image.width}x${state.texture.image.height}, flipY=${state.texture.flipY}`],
+        ["Live reload", state.textureWatchId ? "Active" : "Off"]
+      ]);
+    }
+
+    function drawTextureBackground(ctx) {
+      ctx.clearRect(0, 0, 1024, 1024);
+      if (state.texture?.image) {
+        ctx.drawImage(state.texture.image, 0, 0, 1024, 1024);
+        ctx.fillStyle = "rgba(0, 0, 0, 0.18)";
+        ctx.fillRect(0, 0, 1024, 1024);
+      } else {
+        const cell = 64;
+        for (let y = 0; y < 1024; y += cell) {
+          for (let x = 0; x < 1024; x += cell) {
+            ctx.fillStyle = ((x / cell + y / cell) % 2 === 0) ? "#182126" : "#222d33";
+            ctx.fillRect(x, y, cell, cell);
+          }
+        }
+      }
+    }
+
+    function drawUvGrid(ctx) {
+      ctx.save();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
+      ctx.fillStyle = "rgba(255, 255, 255, 0.68)";
+      ctx.font = "24px sans-serif";
+      for (let i = 0; i <= 4; i += 1) {
+        const p = i * 256;
+        ctx.beginPath();
+        ctx.moveTo(p, 0);
+        ctx.lineTo(p, 1024);
+        ctx.moveTo(0, p);
+        ctx.lineTo(1024, p);
+        ctx.stroke();
+        if (i < 4) {
+          ctx.fillText(String(i / 4), p + 8, 30);
+          ctx.fillText(String(i / 4), 8, 1020 - p);
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawUvOverlay() {
+      if (!state.modelRoot) {
+        setStatus([["UV overlay", "Load a rider GLB first"]]);
+        return;
+      }
+
+      const ctx = els.uvCanvas.getContext("2d");
+      drawTextureBackground(ctx);
+      drawUvGrid(ctx);
+
+      let triangleCount = 0;
+      let uvMeshCount = 0;
+      let outsideUvCount = 0;
+      ctx.save();
+      ctx.lineWidth = 1.15;
+      ctx.strokeStyle = "rgba(0, 255, 214, 0.92)";
+      ctx.fillStyle = "rgba(255, 64, 64, 0.95)";
+
+      state.modelRoot.traverse((obj) => {
+        if (!obj.isMesh || !obj.geometry?.attributes?.uv) return;
+        uvMeshCount += 1;
+        const geo = obj.geometry;
+        const uv = geo.attributes.uv;
+        const index = geo.index;
+        const triangleTotal = index ? index.count / 3 : uv.count / 3;
+
+        for (let tri = 0; tri < triangleTotal; tri += 1) {
+          const points = [0, 1, 2].map((corner) => {
+            const vertexIndex = index ? index.getX(tri * 3 + corner) : tri * 3 + corner;
+            const u = uv.getX(vertexIndex);
+            const v = uv.getY(vertexIndex);
+            if (u < 0 || u > 1 || v < 0 || v > 1) outsideUvCount += 1;
+            return {
+              x: THREE.MathUtils.clamp(u, 0, 1) * 1024,
+              y: (1 - THREE.MathUtils.clamp(v, 0, 1)) * 1024
+            };
+          });
+
+          ctx.beginPath();
+          ctx.moveTo(points[0].x, points[0].y);
+          ctx.lineTo(points[1].x, points[1].y);
+          ctx.lineTo(points[2].x, points[2].y);
+          ctx.closePath();
+          ctx.stroke();
+          triangleCount += 1;
+        }
+      });
+
+      ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+      ctx.fillRect(0, 0, 1024, 42);
+      ctx.fillStyle = "#11181c";
+      ctx.font = "26px sans-serif";
+      ctx.fillText(`${triangleCount} UV triangles across ${uvMeshCount} mesh${uvMeshCount === 1 ? "" : "es"}`, 14, 29);
+      if (outsideUvCount > 0) {
+        ctx.fillStyle = "rgba(210, 48, 32, 0.92)";
+        ctx.fillText(`${outsideUvCount} UV vertices outside 0..1 were clamped`, 14, 70);
+      }
+      ctx.restore();
+
+      els.uvInfo.textContent = `${triangleCount} UV triangles. If shoes/skin/socks use this texture, their islands should appear here.`;
+      els.uvPanel.classList.add("is-visible");
+      setStatus([
+        ["UV overlay", "Generated"],
+        ["Meshes with UVs", String(uvMeshCount)],
+        ["Triangles", String(triangleCount)],
+        ["Outside 0..1 UV vertices", String(outsideUvCount)]
+      ]);
+    }
+
+    async function loadModel(file) {
+      if (state.modelUrl) URL.revokeObjectURL(state.modelUrl);
+      state.modelUrl = URL.createObjectURL(file);
+      els.modelName.textContent = file.name;
+
+      const gltf = await loader.loadAsync(state.modelUrl);
+      if (state.modelRoot) {
+        scene.remove(state.modelRoot);
+        disposeObject(state.modelRoot);
+      }
+      state.modelRoot = gltf.scene;
+      scene.add(state.modelRoot);
+      collectTargets(state.modelRoot);
+      frameModel();
+      els.emptyState.style.display = "none";
+      setStatus([
+        ["Status", "GLB loaded"],
+        ["Targets", `${state.targetEntries.length} mesh/material targets found`],
+        ["Next step", state.texture ? "Texture will be applied" : "Load jersey texture"]
+      ]);
+      applyTexture();
+    }
+
+    function normalizeTextureToCanvas(image) {
+      const canvas2d = document.createElement("canvas");
+      canvas2d.width = 1024;
+      canvas2d.height = 1024;
+      const ctx = canvas2d.getContext("2d");
+      ctx.clearRect(0, 0, 1024, 1024);
+      ctx.drawImage(image, 0, 0, 1024, 1024);
+      return canvas2d;
+    }
+
+    async function loadTexture(file, options = {}) {
+      if (state.textureUrl) URL.revokeObjectURL(state.textureUrl);
+      state.textureUrl = URL.createObjectURL(file);
+      els.textureName.textContent = file.name;
+      state.textureLastModified = file.lastModified;
+      if (!options.keepWatch) {
+        state.textureHandle = null;
+        if (state.textureWatchId) clearInterval(state.textureWatchId);
+        state.textureWatchId = null;
+      }
+
+      const image = new Image();
+      image.src = state.textureUrl;
+      await image.decode();
+      const source = normalizeTextureToCanvas(image);
+      if (state.texture) state.texture.dispose();
+      state.texture = new THREE.CanvasTexture(source);
+      state.texture.name = file.name;
+      state.texture.colorSpace = THREE.SRGBColorSpace;
+      state.texture.minFilter = THREE.LinearMipmapLinearFilter;
+      state.texture.magFilter = THREE.LinearFilter;
+      state.texture.generateMipmaps = true;
+      state.texture.flipY = false;
+      els.flipY.checked = false;
+
+      setStatus([
+        ["Status", options.liveReload ? "Jersey texture updated live" : "Jersey texture loaded"],
+        ["Source", `${image.width}x${image.height} -> 1024x1024 canvas`],
+        ["Live reload", state.textureWatchId ? "Active, Photoshop saves are picked up automatically" : "Off"],
+        ["Next step", state.modelRoot ? "Texture will be applied" : "Load rider GLB"]
+      ]);
+      applyTexture();
+    }
+
+    async function pickLiveTexture() {
+      if (!window.showOpenFilePicker) {
+        setStatus([
+          ["Live reload", "Not available"],
+          ["Reason", "This browser does not allow persistent local file access here"],
+          ["Fallback", "Drag and drop the texture again after saving"]
+        ]);
+        return;
+      }
+
+      const [handle] = await window.showOpenFilePicker({
+        multiple: false,
+        types: [{
+          description: "Jersey texture",
+          accept: { "image/*": [".png", ".jpg", ".jpeg", ".webp"] }
+        }]
+      });
+
+      state.textureHandle = handle;
+      const file = await handle.getFile();
+      await loadTexture(file, { keepWatch: true });
+      startTextureWatch();
+      setStatus([
+        ["Live reload", "Active"],
+        ["File", file.name],
+        ["Note", "After saving in Photoshop, the viewer updates automatically"]
+      ]);
+      applyTexture();
+    }
+
+    function bindDrop(label, input, handler) {
+      label.addEventListener("dragover", (event) => {
+        event.preventDefault();
+        label.classList.add("is-hot");
+      });
+      label.addEventListener("dragleave", () => label.classList.remove("is-hot"));
+      label.addEventListener("drop", (event) => {
+        event.preventDefault();
+        label.classList.remove("is-hot");
+        const file = event.dataTransfer.files?.[0];
+        if (file) handler(file).catch((err) => setStatus([["Error", err.message]]));
+      });
+      input.addEventListener("change", () => {
+        const file = input.files?.[0];
+        if (file) handler(file).catch((err) => setStatus([["Error", err.message]]));
+      });
+    }
+
+    function setView(angle) {
+      if (!state.modelRoot) return;
+      const box = new THREE.Box3().setFromObject(state.modelRoot);
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z) || 1;
+      const distance = maxDim * 1.9;
+      camera.position.set(
+        center.x + Math.sin(angle) * distance,
+        center.y + maxDim * 0.18,
+        center.z + Math.cos(angle) * distance
+      );
+      controls.target.copy(center);
+      controls.update();
+    }
+
+    bindDrop(els.modelDrop, els.modelInput, loadModel);
+    bindDrop(els.textureDrop, els.textureInput, loadTexture);
+
+    document.querySelector("#applyButton").addEventListener("click", applyTexture);
+    document.querySelector("#liveTextureButton").addEventListener("click", () => {
+      pickLiveTexture().catch((err) => {
+        if (err.name === "AbortError") return;
+        setStatus([["Live reload error", err.message]]);
+      });
+    });
+    document.querySelector("#resetFitButton").addEventListener("click", () => {
+      els.offsetU.value = 0;
+      els.offsetV.value = 0;
+      els.repeatU.value = 1;
+      els.repeatV.value = 1;
+      els.flipY.checked = false;
+      applyTexture();
+    });
+    els.targetSelect.addEventListener("change", () => {
+      els.autoTarget.checked = false;
+      applyTexture();
+    });
+    [els.normalScale, els.roughness, els.doubleSide, els.offsetU, els.offsetV, els.repeatU, els.repeatV, els.flipY]
+      .forEach((el) => el.addEventListener("input", applyTexture));
+    els.autoRotate.addEventListener("change", () => controls.autoRotate = els.autoRotate.checked);
+    document.querySelector("#frontButton").addEventListener("click", () => setView(0));
+    document.querySelector("#backButton").addEventListener("click", () => setView(Math.PI));
+    document.querySelector("#leftButton").addEventListener("click", () => setView(-Math.PI / 2));
+    document.querySelector("#rightButton").addEventListener("click", () => setView(Math.PI / 2));
+    document.querySelector("#frameButton").addEventListener("click", frameModel);
+    document.querySelector("#wireButton").addEventListener("click", () => {
+      state.wire = !state.wire;
+      state.targetEntries.forEach((entry) => {
+        entry.material.wireframe = state.wire;
+        entry.material.needsUpdate = true;
+      });
+    });
+    document.querySelector("#uvButton").addEventListener("click", drawUvOverlay);
+    document.querySelector("#uvCloseButton").addEventListener("click", () => {
+      els.uvPanel.classList.remove("is-visible");
+    });
+    document.querySelector("#uvDownloadButton").addEventListener("click", () => {
+      const link = document.createElement("a");
+      link.download = "btjersey-uv-overlay.png";
+      link.href = els.uvCanvas.toDataURL("image/png");
+      link.click();
+    });
+    document.querySelector("#shotButton").addEventListener("click", () => {
+      const link = document.createElement("a");
+      link.download = "biketerra-jersey-preview.png";
+      link.href = renderer.domElement.toDataURL("image/png");
+      link.click();
+    });
+
+    function resize() {
+      const { clientWidth, clientHeight } = renderer.domElement.parentElement;
+      renderer.setSize(clientWidth, clientHeight, false);
+      camera.aspect = clientWidth / Math.max(clientHeight, 1);
+      camera.updateProjectionMatrix();
+    }
+
+    window.addEventListener("resize", resize);
+    resize();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
